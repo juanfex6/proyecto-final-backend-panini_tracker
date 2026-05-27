@@ -1,5 +1,16 @@
 const { Lamina, Equipo } = require('../models');
 
+const formatearTipo = (tipo) => {
+  const tipos = {
+    jugador: 'Jugador',
+    escudo: 'Escudo',
+    especial: 'Especial',
+    estadio: 'Estadio'
+  };
+
+  return tipos[tipo] || tipo;
+};
+
 const listarLaminas = async (req, res) => {
   try {
     const { equipo_id, tipo_lamina, nombre } = req.query;
@@ -217,13 +228,14 @@ const actualizarLamina = async (req, res) => {
 
    const laminasFormateadas = laminas.map((lamina) => ({
   id: lamina.id,
+  codigo: lamina.codigo,
   numero: lamina.numero,
   nombre: lamina.nombre_jugador,
   equipo: lamina.equipo ? lamina.equipo.nombre : null,
   sigla: lamina.equipo ? lamina.equipo.sigla : null,
   grupo: lamina.equipo ? lamina.equipo.grupo : null,
   bandera: lamina.equipo ? lamina.equipo.bandera : null,
-  tipo: lamina.tipo_lamina,
+  tipo: formatearTipo(lamina.tipo_lamina),
   posicion: lamina.posicion,
   tiene: false,
   repetidas: 0

@@ -8,6 +8,11 @@ const Lamina = sequelize.define('Lamina', {
     autoIncrement: true
   },
 
+  codigo: {
+  type: DataTypes.STRING(30),
+  allowNull: true
+},
+
   numero: {
     type: DataTypes.INTEGER,
     allowNull: false,

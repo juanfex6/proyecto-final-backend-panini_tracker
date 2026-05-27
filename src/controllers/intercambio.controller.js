@@ -1,3 +1,5 @@
+const { Op } = require('sequelize');
+
 const {
   Intercambio,
   ColeccionLamina,
@@ -464,6 +466,105 @@ const cancelarIntercambio = async (req, res) => {
   }
 };
 
+const buscarCandidatosIntercambio = async (req, res) => {
+  try {
+    const usuarioActualId = req.usuario.id;
+
+    const {
+      lamina_ofrecida_id,
+      lamina_solicitada_id
+    } = req.query;
+
+    if (!lamina_ofrecida_id || !lamina_solicitada_id) {
+      return res.status(400).json({
+        mensaje: 'Debes enviar la lámina ofrecida y la lámina solicitada'
+      });
+    }
+
+    const laminaOfrecidaId = Number(lamina_ofrecida_id);
+    const laminaSolicitadaId = Number(lamina_solicitada_id);
+
+    if (laminaOfrecidaId === laminaSolicitadaId) {
+      return res.status(400).json({
+        mensaje: 'No puedes ofrecer y solicitar la misma lámina'
+      });
+    }
+
+    const miLaminaOfrecida = await ColeccionLamina.findOne({
+      where: {
+        usuario_id: usuarioActualId,
+        lamina_id: laminaOfrecidaId,
+        tiene: true,
+        cantidad_repetidas: {
+          [Op.gt]: 0
+        }
+      }
+    });
+
+    if (!miLaminaOfrecida) {
+      return res.status(400).json({
+        mensaje: 'No tienes repetida la lámina que quieres ofrecer'
+      });
+    }
+
+    const registros = await ColeccionLamina.findAll({
+      where: {
+        usuario_id: {
+          [Op.ne]: usuarioActualId
+        },
+        lamina_id: laminaSolicitadaId,
+        tiene: true,
+        cantidad_repetidas: {
+          [Op.gt]: 0
+        }
+      },
+      include: [
+        {
+          model: Usuario,
+          as: 'usuario',
+          attributes: ['id', 'nombre', 'correo', 'activo']
+        }
+      ]
+    });
+
+    const candidatos = [];
+
+    for (const registro of registros) {
+      if (!registro.usuario || !registro.usuario.activo) {
+        continue;
+      }
+
+      const estadoLaminaOfrecidaEnReceptor = await ColeccionLamina.findOne({
+        where: {
+          usuario_id: registro.usuario_id,
+          lamina_id: laminaOfrecidaId
+        }
+      });
+
+      const necesitaLaminaOfrecida =
+        !estadoLaminaOfrecidaEnReceptor ||
+        estadoLaminaOfrecidaEnReceptor.tiene === false;
+
+      candidatos.push({
+        id: registro.usuario.id,
+        nombre: registro.usuario.nombre,
+        correo: registro.usuario.correo,
+        necesita_lamina_ofrecida: necesitaLaminaOfrecida
+      });
+    }
+
+    return res.json({
+      mensaje: 'Candidatos obtenidos correctamente',
+      candidatos
+    });
+  } catch (error) {
+    return res.status(500).json({
+      mensaje: 'Error al buscar candidatos de intercambio',
+      error: error.message
+    });
+  }
+};
+
 module.exports = {
   crearIntercambio,
   listarIntercambios,
@@ -471,5 +572,6 @@ module.exports = {
   listarRecibidos,
   aceptarIntercambio,
   rechazarIntercambio,
-  cancelarIntercambio
+  cancelarIntercambio,
+  buscarCandidatosIntercambio
 };

@@ -8,7 +8,8 @@ const {
   listarRecibidos,
   aceptarIntercambio,
   rechazarIntercambio,
-  cancelarIntercambio
+  cancelarIntercambio,
+  buscarCandidatosIntercambio
 } = require('../controllers/intercambio.controller');
 
 const verificarToken = require('../middlewares/auth.middleware');
@@ -20,11 +21,11 @@ router.use(verificarRol('admin', 'coleccionista'));
 router.post('/', crearIntercambio);
 
 router.get('/', listarIntercambios);
+router.get('/candidatos', buscarCandidatosIntercambio);
 router.get('/enviados', listarEnviados);
 router.get('/recibidos', listarRecibidos);
 
 router.put('/:id/aceptar', aceptarIntercambio);
 router.put('/:id/rechazar', rechazarIntercambio);
 router.put('/:id/cancelar', cancelarIntercambio);
-
 module.exports = router;
